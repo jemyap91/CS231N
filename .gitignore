@@ -1,1 +1,5 @@
 .venv/
+
+.DS_Store
+Assignments/assignment1/cs231n/datasets/
+Assignments/assignment1/cs231n/saved/
