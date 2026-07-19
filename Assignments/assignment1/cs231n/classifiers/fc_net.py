@@ -54,7 +54,11 @@ class TwoLayerNet(object):
         # and biases using the keys 'W1' and 'b1' and second layer                 #
         # weights and biases using the keys 'W2' and 'b2'.                         #
         ############################################################################
+        self.params['W1'] =  weight_scale * np.random.randn(input_dim, hidden_dim) # (N, input_dim) @ (input_dim, hidden_dim) = (N, hidden_dim) 
+        self.params['b1'] = np.zeros(hidden_dim)
 
+        self.params['W2'] = weight_scale * np.random.randn(hidden_dim, num_classes)
+        self.params['b2'] = np.zeros(num_classes)
         ############################################################################
         #                             END OF YOUR CODE                             #
         ############################################################################
@@ -83,7 +87,14 @@ class TwoLayerNet(object):
         # TODO: Implement the forward pass for the two-layer net, computing the    #
         # class scores for X and storing them in the scores variable.              #
         ############################################################################
+        loss = 0.0
+        
+        out, cache = affine_forward(X, self.params['W1'], self.params['b1'])
+        relu_out, relu_cache = relu_forward(out)
 
+        out2, cache2 = affine_forward(relu_out, self.params['W2'], self.params['b2'])
+        
+        scores = out2
         ############################################################################
         #                             END OF YOUR CODE                             #
         ############################################################################
@@ -108,6 +119,21 @@ class TwoLayerNet(object):
         #                             END OF YOUR CODE                             #
         ############################################################################
 
+        loss, dscores = softmax_loss(scores, y)
+        loss += 0.5 * self.reg * (np.sum(self.params['W1']**2) + np.sum(self.params['W2']**2)) # Add regularisation
+
+        dx2, dW2, db2 = affine_backward(dscores, cache2)
+        dout = relu_backward(dx2, relu_cache)
+        dX, dW1, db1 = affine_backward(dout, cache)
+
+        dW2 += self.reg * self.params['W2']
+        dW1 += self.reg * self.params['W1']
+
+        grads['W1'] = dW1
+        grads['W2'] = dW2
+        grads['b2'] = db2
+        grads['b1'] = db1
+        
         return loss, grads
 
     def save(self, fname):
