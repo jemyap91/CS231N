@@ -75,7 +75,9 @@ class KNearestNeighbor(object):
                 # training point, and store the result in dists[i, j]. You should   #
                 # not use a loop over dimension, nor use np.linalg.norm().          #
                 #####################################################################
-                pass
+                diff = X[i] - self.X_train[j]
+                dists[i][j] = np.sqrt(np.sum(diff**2))
+                # pass
         return dists
 
     def compute_distances_one_loop(self, X):
@@ -95,7 +97,9 @@ class KNearestNeighbor(object):
             # points, and store the result in dists[i, :].                        #
             # Do not use np.linalg.norm().                                        #
             #######################################################################
-            pass
+            diff = X[i, :] - self.X_train
+            dists[i, :] = np.sqrt(np.sum(diff**2, axis=1))
+            # pass
         return dists
 
     def compute_distances_no_loops(self, X):
@@ -122,6 +126,11 @@ class KNearestNeighbor(object):
         #       and two broadcast sums.                                         #
         #########################################################################
 
+        test_sum = np.sum(X**2, axis=1, keepdims=True)
+        train_sum = np.sum(self.X_train**2, axis=1)
+        cross_term = X @ self.X_train.T # Shape : (num_test, num_train)
+        dists = np.sqrt(test_sum - 2 * cross_term + train_sum)
+
         return dists
 
     def predict_labels(self, dists, k=1):
@@ -145,12 +154,13 @@ class KNearestNeighbor(object):
             closest_y = []
             #########################################################################
             # TODO:                                                                 #
-            # Use the distance matrix to find the k nearest neighbors of the ith    #
-            # testing point, and use self.y_train to find the labels of these       #
-            # neighbors. Store these labels in closest_y.                           #
+            # Use the distance matrix to find the k nearest neighbors of the ith testing point; 
+            # use self.y_train to find the labels of these neighbors. 
+            # Store these labels in closest_y.                           #
             # Hint: Look up the function numpy.argsort.                             #
             #########################################################################
-
+            top_k_args = np.argsort(dists[i])[:k]
+            closest_y = self.y_train[top_k_args]
 
             #########################################################################
             # TODO:                                                                 #
@@ -159,6 +169,6 @@ class KNearestNeighbor(object):
             # Store this label in y_pred[i]. Break ties by choosing the smaller     #
             # label.                                                                #
             #########################################################################
-
+            y_pred[i] = np.argmax(np.bincount(closest_y))
 
         return y_pred
