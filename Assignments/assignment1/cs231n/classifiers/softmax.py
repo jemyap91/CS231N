@@ -39,11 +39,12 @@ def softmax_loss_naive(W, X, y, reg):
         logp = np.log(p)
 
         loss -= logp[y[i]]  # negative log probability is the loss
-
+        p[y[i]] -= 1
+        dW += np.outer(X[i], p)
 
     # normalized hinge loss plus regularization
     loss = loss / num_train + reg * np.sum(W * W)
-
+    dW = dW / num_train + 2 * reg * W
     #############################################################################
     # TODO:                                                                     #
     # Compute the gradient of the loss function and store it dW.                #
@@ -67,7 +68,17 @@ def softmax_loss_vectorized(W, X, y, reg):
     loss = 0.0
     dW = np.zeros_like(W)
 
+    scores = np.dot(X, W)
+    scores_max = np.max(scores, axis=1, keepdims=True)
+    scores -= scores_max
 
+    p = np.exp(scores) / np.sum(np.exp(scores), axis=1, keepdims=True)
+    # logp = np.log(p)
+    num_examples = X.shape[0]
+    correct_logprobs = -np.log(p[range(num_examples), y])
+    data_loss = np.sum(correct_logprobs / num_examples)
+    reg_loss = 0.5 * reg * np.sum(W*W)
+    loss = data_loss + reg_loss
     #############################################################################
     # TODO:                                                                     #
     # Implement a vectorized version of the softmax loss, storing the           #
@@ -84,6 +95,11 @@ def softmax_loss_vectorized(W, X, y, reg):
     # to reuse some of the intermediate values that you used to compute the     #
     # loss.                                                                     #
     #############################################################################
+    dscores = p.copy()
+    dscores[range(num_examples), y] -= 1
+    dscores /= num_examples
 
+    dW = np.dot(X.T, dscores)
+    dW += reg * W
 
     return loss, dW
